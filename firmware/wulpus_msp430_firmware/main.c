@@ -41,6 +41,10 @@ uint8_t tx_rx_id = 0;
 // VGA fixed gain mode flag
 uint8_t vga_fixed_gain = 1;
 
+// Set when the acquisition-done callback armed the SPI DMA for this frame;
+// DATA_READY is only raised for an armed transfer
+static volatile bool spi_armed = false;
+
 // A routine to get configuration package from nRF
 static void getConfigPack(void);
 
@@ -277,8 +281,19 @@ static void usAcquisitionLoop(void)
             // and we reached this line, then
             // wait for the SPI DMA transaction to be completed
 
-            // Wait for SPI DMA transmission to complete
-            usWaitForSpiDmaRx();
+            // Wait for SPI DMA transmission to complete, at most two
+            // periods: a host that missed DATA_READY or a transfer that lost
+            // a byte must not stop the stream. On timeout DATA_READY goes low
+            // and the next frame raises it again, a fresh edge for the host.
+            if (!spi_armed ||
+                !usWaitForSpiDmaRxTimeout(msp_config.measPeriod > 0x7FFF ?
+                                          0xFFFF : 2 * msp_config.measPeriod))
+            {
+                spi_armed = false;
+                waitTimerSlowElapse();
+                continue;
+            }
+            spi_armed = false;
 
 
             // Check the SPI RX buffer for restart command
@@ -351,11 +366,12 @@ static void saphSeqAcqDoneCallback(void)
     // if PLL unlock event occurs earlier the acquisition might be not valid
     if (isEventFlagSet(HS_PLL_UNLOCK_EVENT) == false)
     {
+        // Start SPI transaction
+        usStartSPI();
         // Enable DMA SPI interrupt
         // It will wake up the CPU from LPM0
         usSpiEnableDmaRxIsr();
-        // Start SPI transaction
-        usStartSPI();
+        spi_armed = true;
     }
 }
 

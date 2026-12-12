@@ -81,6 +81,10 @@ int main(void)
         // Pause Timer Slow Software Events
         pauseTimerSlowSwEvents();
         disableAll();
+#if WULPUS_HV_SUPPLY_KEEP_ON
+        // disableAll() leaves it on between frames; between sessions it goes off
+        disableHvDcDcPwr();
+#endif
 
 
         // Receive Uss configuration package from nRF

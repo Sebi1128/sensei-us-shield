@@ -2,6 +2,12 @@
 
 All notable MSP430 firmware changes are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Acquisitions that stall no longer hang the firmware: the sequencer wait uses the event bitmask (`|` instead of `||`), an unfinished acquisition is abandoned at the period tick (USS reset, frame skipped), and the SPI DMA wait times out, re-initialising SPI/DMA before every frame.
+
 ## [1.0.0] - 2026-09-04
 
 ### Added

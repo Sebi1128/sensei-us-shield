@@ -185,6 +185,46 @@ void disableHvMuxPwr(void);
 void enableHvPulser(void);
 void disableHvPulser(void);
 
+// Front-end power-up per frame (enableAll).
+// 0: all blocks at once, as upstream. Their inrush currents add up on the
+//    battery (bench, 320 fps: +75..80 mA for ~150 us per frame).
+// 1: staggered. +HV goes first and alone, because it refills what the TX
+//    pulses took and has the only large inrush (bench, 100 fps: ~170 mA
+//    peak, settled after ~250 us); -HV and the RX rails draw little inrush,
+//    but the RX chain adds a steady load, so they follow once the +HV refill
+//    is mostly done.
+//    WULPUS_PWRUP_*_US are the start times in us after the dcdc_turnon event.
+//    The waits run in the slow-timer ISR, so the last start time must stay
+//    below meas_period - dcdc_turnon (the TX start, 500 us with the usual
+//    dcdc_turnon = meas_period - 500 us).
+#ifndef WULPUS_PWRUP_STAGGER
+#define WULPUS_PWRUP_STAGGER        0
+#endif
+#ifndef WULPUS_PWRUP_HV_NEG_US
+#define WULPUS_PWRUP_HV_NEG_US      150u
+#endif
+#ifndef WULPUS_PWRUP_VGA_US
+#define WULPUS_PWRUP_VGA_US         250u
+#endif
+#ifndef WULPUS_PWRUP_PREAMP_US
+#define WULPUS_PWRUP_PREAMP_US      300u
+#endif
+#ifndef WULPUS_PWRUP_ENABLE_US
+#define WULPUS_PWRUP_ENABLE_US      350u
+#endif
+#if WULPUS_PWRUP_STAGGER && ((WULPUS_PWRUP_HV_NEG_US == 0) || \
+    (WULPUS_PWRUP_VGA_US <= WULPUS_PWRUP_HV_NEG_US) || \
+    (WULPUS_PWRUP_PREAMP_US <= WULPUS_PWRUP_VGA_US) || \
+    (WULPUS_PWRUP_ENABLE_US <= WULPUS_PWRUP_PREAMP_US))
+#error "WULPUS_PWRUP_*_US start times must increase"
+#endif
+// 1: leave the HV DC-DC input switch on between frames while a session runs,
+// so its input capacitor stays charged; it is switched off between sessions.
+// 0: switched off after every frame, as upstream.
+#ifndef WULPUS_HV_SUPPLY_KEEP_ON
+#define WULPUS_HV_SUPPLY_KEEP_ON    0
+#endif
+
 // Used before acquisitions and after acquisitions are completed
 void enableAll(void);
 void disableAll(void);

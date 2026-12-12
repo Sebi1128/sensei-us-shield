@@ -194,9 +194,10 @@ void disableHvPulser(void);
 //    but the RX chain adds a steady load, so they follow once the +HV refill
 //    is mostly done.
 //    WULPUS_PWRUP_*_US are the start times in us after the dcdc_turnon event.
-//    The waits run in the slow-timer ISR, so the last start time must stay
-//    below meas_period - dcdc_turnon (the TX start, 500 us with the usual
-//    dcdc_turnon = meas_period - 500 us).
+//    The waits are a busy-wait in the slow-timer ISR, so the host must keep
+//    dcdc_turnon <= meas_period - 500 us (the usual setting). With a shorter
+//    lead TX is not early (the period tick waits for the ISR), but the tick is
+//    served late and every period stretches by the difference.
 #ifndef WULPUS_PWRUP_STAGGER
 #define WULPUS_PWRUP_STAGGER        0
 #endif
@@ -217,6 +218,9 @@ void disableHvPulser(void);
     (WULPUS_PWRUP_PREAMP_US <= WULPUS_PWRUP_VGA_US) || \
     (WULPUS_PWRUP_ENABLE_US <= WULPUS_PWRUP_PREAMP_US))
 #error "WULPUS_PWRUP_*_US start times must increase"
+#endif
+#if WULPUS_PWRUP_STAGGER && (WULPUS_PWRUP_ENABLE_US >= 500u)
+#error "WULPUS_PWRUP_ENABLE_US must end before TX (dcdc_turnon = meas_period - 500 us)"
 #endif
 // 1: leave the HV DC-DC input switch on between frames while a session runs,
 // so its input capacitor stays charged; it is switched off between sessions.

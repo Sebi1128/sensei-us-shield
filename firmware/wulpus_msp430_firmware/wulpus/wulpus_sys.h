@@ -199,7 +199,7 @@ void disableHvPulser(void);
 //    lead TX is not early (the period tick waits for the ISR), but the tick is
 //    served late and every period stretches by the difference.
 #ifndef WULPUS_PWRUP_STAGGER
-#define WULPUS_PWRUP_STAGGER        0
+#define WULPUS_PWRUP_STAGGER        1
 #endif
 #ifndef WULPUS_PWRUP_HV_NEG_US
 #define WULPUS_PWRUP_HV_NEG_US      150u
@@ -226,7 +226,7 @@ void disableHvPulser(void);
 // so its input capacitor stays charged; it is switched off between sessions.
 // 0: switched off after every frame, as upstream.
 #ifndef WULPUS_HV_SUPPLY_KEEP_ON
-#define WULPUS_HV_SUPPLY_KEEP_ON    0
+#define WULPUS_HV_SUPPLY_KEEP_ON    1
 #endif
 
 // Used before acquisitions and after acquisitions are completed

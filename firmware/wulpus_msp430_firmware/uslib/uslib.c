@@ -524,6 +524,7 @@ bool triggerUsAcq(void)
         // Debug interrupt, SAPH error or deadline: stop the measurement and
         // the pulse timer, and reset the USS module so that no late
         // SEQ_ACQ_DONE arms the SPI for a frame we skip
+        SAPH_AIMSC &= ~(SEQDN);
         timerFastStop();
         UUPSCTL |= USSPWRDN;
         // confUsSubsystem() configures nothing while the USS is busy, and the

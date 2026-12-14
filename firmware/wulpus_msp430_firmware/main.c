@@ -279,9 +279,10 @@ static void usAcquisitionLoop(void)
             {
                 // The fast timer callback that switches the pulser off may
                 // not have run, and the done callback that switches the
-                // front end off did not
+                // front end off and sinks the VGA gain input did not
                 disableHvPulser();
                 disableAll();
+                vgaDigipotSinkEnable();
                 waitNextPeriod();
                 continue;
             }
@@ -330,7 +331,9 @@ static void usAcquisitionLoop(void)
 // period before the deadline in triggerUsAcq(). The tick flag is left set by
 // a tick that passed while the frame was still being read (a late host read)
 // or during the SPI timeout; starting on it would start the acquisition
-// late in the period. That frame slot is skipped instead.
+// late in the period. That frame slot is skipped instead. After the deadline
+// it is always set: starting at once would pulse with the front end that
+// the error path just switched off, before the CCR2 event switches it on.
 static void waitNextPeriod(void)
 {
     clearEventFlag(TIMER_SLOW_CCR0_EVENT);

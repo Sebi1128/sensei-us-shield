@@ -52,6 +52,7 @@ static void getConfigPack(void);
 static void configAfterPowerUp(void);
 static void receiveUssConfPackage(void);
 static void usAcquisitionLoop(void);
+static void waitNextPeriod(void);
 
 // Callbacks implementation
 static void hsPllUnlockCallback(void);
@@ -276,8 +277,12 @@ static void usAcquisitionLoop(void)
             no_error = triggerUsAcq();
             if (no_error == false)
             {
-                // Wait for timer to elapse
-                waitTimerSlowElapse();
+                // The fast timer callback that switches the pulser off may
+                // not have run, and the done callback that switches the
+                // front end off did not
+                disableHvPulser();
+                disableAll();
+                waitNextPeriod();
                 continue;
             }
 
@@ -294,7 +299,7 @@ static void usAcquisitionLoop(void)
                                           0xFFFF : 2 * msp_config.measPeriod))
             {
                 spi_armed = false;
-                waitTimerSlowElapse();
+                waitNextPeriod();
                 continue;
             }
             spi_armed = false;
@@ -307,8 +312,7 @@ static void usAcquisitionLoop(void)
                 return;
             }
 
-            // Wait for timer to elapse
-            waitTimerSlowElapse();
+            waitNextPeriod();
 
             // Increment measurement frame number
             // And TX RX configuration ID
@@ -321,6 +325,17 @@ static void usAcquisitionLoop(void)
 }
 
 //// HELPER FUNCTIONS  ////
+
+// Start every acquisition at a fresh period tick, so that it has the whole
+// period before the deadline in triggerUsAcq(). The tick flag is left set by
+// a tick that passed while the frame was still being read (a late host read)
+// or during the SPI timeout; starting on it would start the acquisition
+// late in the period. That frame slot is skipped instead.
+static void waitNextPeriod(void)
+{
+    clearEventFlag(TIMER_SLOW_CCR0_EVENT);
+    waitTimerSlowElapse();
+}
 
 // Get configuration package from nRF
 static void getConfigPack(void)

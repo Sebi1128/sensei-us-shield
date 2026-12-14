@@ -521,10 +521,23 @@ bool triggerUsAcq(void)
     }
     else if (isEventFlagSet(SAPH_SEQ_ACQ_DONE_EVENT) == false)
     {
-        // Debug interrupt, SAPH error or deadline: reset the USS module so
-        // that no late SEQ_ACQ_DONE arms the SPI for a frame we skip
+        // Debug interrupt, SAPH error or deadline: stop the measurement and
+        // the pulse timer, and reset the USS module so that no late
+        // SEQ_ACQ_DONE arms the SPI for a frame we skip
+        timerFastStop();
+        UUPSCTL |= USSPWRDN;
+        // confUsSubsystem() configures nothing while the USS is busy, and the
+        // reset below has cleared the configuration: wait until it is off
+        uint8_t pwrdn_timeout = 0;
+        while ((UUPSCTL & (UPSTATE | USS_BUSY)) && (pwrdn_timeout < 5))
+        {
+            // ~ 30 us delay
+            timerSlowDelay(1, LPM3_bits);
+            pwrdn_timeout++;
+        }
         UUPSCTL |= (USSSWRST);
         UUPSCTL &= ~(USSSWRST);
+        // If it is still busy, the next frame fails again and retries this
         confUsSubsystem();
         HSPLLUSSXTLCTL &= ~USSXTEN;
         return false;

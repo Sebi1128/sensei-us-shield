@@ -7,6 +7,7 @@ All notable MSP430 firmware changes are documented here. The format is based on 
 ### Fixed
 
 - Acquisitions that stall no longer hang the firmware: the sequencer wait uses the event bitmask (`|` instead of `||`), an unfinished acquisition is abandoned at the period tick (USS reset, frame skipped), and the SPI DMA wait times out, re-initialising SPI/DMA before every frame.
+- One frame that the host reads late or not at all no longer stops the acquisitions for good: an abandoned acquisition powers the USS down before resetting it (the configuration that follows was skipped while the USS was still busy) and switches the pulser and front end off, and every acquisition starts at a fresh period tick.
 
 ### Added
 
